@@ -1,4 +1,4 @@
-import os, json, uuid, re, urllib.request, urllib.error
+import os, json, uuid, re, secrets, hashlib, urllib.request, urllib.error
 from urllib.parse import urlsplit, quote
 from datetime import datetime, timezone
 from functools import wraps
@@ -203,19 +203,36 @@ def questions():
             flash("प्रश्न 5000 अक्षरांपेक्षा कमी असावा.", "danger")
         elif STORE:
             try:
+                reference_code = secrets.token_urlsafe(24)
                 STORE.collection("questions").add({
                     "name": name[:120], "email": email[:200], "subject": subject[:200],
                     "message": message, "status": "new",
+                    "reference_hash": hashlib.sha256(reference_code.encode("utf-8")).hexdigest(),
                     "created_at": datetime.now(timezone.utc).isoformat()
                 })
-                flash("आपला प्रश्न यशस्वीरीत्या नोंदवला आहे. धन्यवाद!", "success")
-                return redirect(url_for("questions"))
+                return redirect(url_for("question_status", ref=reference_code))
             except Exception:
                 app.logger.exception("Question submission failed")
                 flash("प्रश्न सादर करता आला नाही. कृपया नंतर प्रयत्न करा.", "danger")
         else:
             flash("प्रश्न नोंदणी सेवा सध्या उपलब्ध नाही. प्रशासकाशी संपर्क साधा.", "warning")
     return render_template("questions.html")
+
+@app.route("/question-status")
+def question_status():
+    reference_code = request.args.get("ref", "").strip()
+    if not reference_code or len(reference_code) > 100 or not STORE:
+        return render_template("question_status.html", item=None, invalid=True)
+    reference_hash = hashlib.sha256(reference_code.encode("utf-8")).hexdigest()
+    try:
+        matches = STORE.collection("questions").where("reference_hash", "==", reference_hash).limit(1).stream()
+        doc = next(matches, None)
+        item = doc.to_dict() if doc else None
+    except Exception:
+        app.logger.exception("Could not look up question status")
+        item = None
+    return render_template("question_status.html", item=item, invalid=item is None)
+
 
 @app.route("/contact")
 def contact():
