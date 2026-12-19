@@ -19,10 +19,24 @@
 {% for key, meta in categories.items() %}<li class="nav-item"><a class="nav-link" href="{{ url_for('section', category=key) }}">{{ meta.title }}</a></li>{% endfor %}
 <li class="nav-item"><a class="nav-link" href="{{ url_for('questions') }}">प्रश्न विचारा</a></li>
 <li class="nav-item"><a class="nav-link" href="{{ url_for('contact') }}">संपर्क</a></li>
-{% if session.get("is_admin") %}<li class="nav-item"><a class="nav-link admin-link" href="{{ url_for('admin_dashboard') }}"><i class="bi bi-person-lock"></i> Admin</a></li>{% endif %}
+
 </ul></div></div></nav>
+<section class="admin-profile-strip" aria-label="वेबसाइट माहिती देणारे अधिकारी">
+<div class="container admin-profile-inner">
+<div class="admin-profile-photo-wrap">
+<img src="{{ url_for('static', filename='images/bs.jpg') }}" alt="श्री. भरत लक्ष्मण सानप" class="admin-profile-photo" onerror="this.style.display='none'; this.nextElementSibling.style.display='grid';">
+<span class="admin-profile-fallback" style="display:none;">भा. स.</span>
+</div>
+<div class="admin-profile-copy">
+<span class="admin-profile-eyebrow">आपल्या सेवेसाठी एक प्रयत्न</span>
+<h2>श्री. भरत लक्ष्मण सानप</h2>
+<p class="admin-profile-designation">सहाय्यक महसूल अधिकारी<br>जिल्हाधिकारी कार्यालय, सातारा</p>
+<p class="admin-profile-message">महसूल विषयक माहिती, संदर्भ व आवश्यक दस्तऐवज अधिक सुलभ आणि सोप्या पद्धतीने उपलब्ध करून देण्याचा हा एक प्रयत्न आहे.</p>
+</div>
+</div>
+</section>
 <main>{% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="container mt-3">{% for category, message in messages %}<div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endfor %}</div>{% endif %}{% endwith %}
 {% block content %}{% endblock %}</main>
-<footer class="footer"><div class="container"><div class="row g-4"><div class="col-lg-5"><h5>महसूल विद्यापीठ</h5><p>महसूल विषयक माहिती, संदर्भ साहित्य आणि उपयुक्त दस्तऐवज एकाच ठिकाणी उपलब्ध करून देण्याचा प्रयत्न.</p></div><div class="col-lg-3"><h6>महत्त्वाचे दुवे</h6><a href="{{ url_for('questions') }}">आपले प्रश्न विचारा</a><a href="{{ url_for('contact') }}">संपर्क</a><a href="{{ url_for('admin_login') }}">प्रशासक लॉगिन</a></div><div class="col-lg-4"><h6>सूचना</h6><p class="small">येथील माहिती मार्गदर्शनासाठी आहे. अधिकृत वापरापूर्वी संबंधित शासन निर्णय / विभागीय स्रोत तपासा.</p></div></div><hr><div class="d-flex justify-content-between flex-wrap gap-2 small"><span>© {{ current_year }} महसूल विद्यापीठ</span><span>सर्व हक्क राखीव</span></div></div></footer>
+<footer class="footer"><div class="container"><div class="row g-4"><div class="col-lg-5"><h5>महसूल विद्यापीठ</h5><p>महसूल विषयक माहिती, संदर्भ साहित्य आणि उपयुक्त दस्तऐवज एकाच ठिकाणी उपलब्ध करून देण्याचा प्रयत्न.</p></div><div class="col-lg-3"><h6>महत्त्वाचे दुवे</h6><a href="{{ url_for('questions') }}">आपले प्रश्न विचारा</a><a href="{{ url_for('contact') }}">संपर्क</a></div><div class="col-lg-4"><h6>सूचना</h6><p class="small">येथील माहिती मार्गदर्शनासाठी आहे. अधिकृत वापरापूर्वी संबंधित शासन निर्णय / विभागीय स्रोत तपासा.</p></div></div><hr><div class="d-flex justify-content-between flex-wrap gap-2 small"><span>© {{ current_year }} महसूल विद्यापीठ</span><span>सर्व हक्क राखीव</span></div></div></footer>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script><script src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body></html>
