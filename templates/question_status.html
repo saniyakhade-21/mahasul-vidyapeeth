@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}प्रश्नाचे उत्तर | महसूल विद्यापीठ{% endblock %}
+{% block content %}
+<section class="page-hero"><div class="container"><div class="page-icon"><i class="bi bi-chat-square-text"></i></div><h1>प्रश्नाचे उत्तर / स्थिती</h1><p>आपल्या प्रश्नाचा संदर्भ दुवा वापरून उत्तर तपासा.</p></div></section>
+<section class="container narrow section-pad">
+{% if request.args.get('ref') and item %}
+<div class="question-admin-card">
+<h4>{{ item.subject }}</h4>
+{% if item.status == 'answered' and item.answer %}
+<div class="alert alert-success mt-3"><strong>प्रशासकाचे उत्तर</strong><p class="mb-0 mt-2" style="white-space: pre-wrap;">{{ item.answer }}</p></div>
+{% else %}
+<div class="alert alert-info mt-3">आपला प्रश्न प्राप्त झाला आहे. प्रशासकाचे उत्तर अद्याप आलेले नाही. कृपया हा संदर्भ दुवा जतन करून नंतर पुन्हा उघडा.</div>
+{% endif %}
+</div>
+{% elif request.args.get('ref') %}
+<div class="alert alert-warning">हा संदर्भ क्रमांक वैध नाही. प्रश्न सादर केल्यानंतर मिळालेला संपूर्ण दुवा वापरा.</div>
+{% else %}
+<form method="get" action="{{ url_for('question_status') }}" class="form-card">
+<label class="form-label" for="ref">संदर्भ क्रमांक / Reference Code</label>
+<input class="form-control mb-3" id="ref" name="ref" required autocomplete="off" placeholder="आपला संदर्भ क्रमांक येथे टाका">
+<button class="btn btn-primary" type="submit">उत्तर तपासा</button>
+</form>
+{% endif %}
+<div class="text-center mt-4"><a href="{{ url_for('questions') }}">← प्रश्न विचारा</a></div>
+</section>
+{% endblock %}
