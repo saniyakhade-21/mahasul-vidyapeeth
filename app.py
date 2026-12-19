@@ -1,4 +1,5 @@
 import os, json, uuid, re
+from urllib.parse import urlsplit
 from datetime import datetime, timezone
 from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, flash, session, abort
@@ -8,7 +9,15 @@ from dotenv import load_dotenv
 
 load_dotenv()
 app = Flask(__name__)
-app.secret_key = os.getenv("FLASK_SECRET_KEY", "change-this-before-deploying")
+SECRET_KEY = os.getenv("FLASK_SECRET_KEY")
+if not SECRET_KEY:
+    raise RuntimeError("FLASK_SECRET_KEY is required. Set it in your local .env file or Render environment variables.")
+app.secret_key = SECRET_KEY
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.getenv("RENDER") == "true",
+)
 app.config["MAX_CONTENT_LENGTH"] = 15 * 1024 * 1024
 
 CATEGORIES = {
@@ -204,7 +213,13 @@ def admin_login():
             session.clear()
             session["is_admin"] = True
             flash("प्रशासक लॉगिन यशस्वी.", "success")
-            return redirect(request.args.get("next") or url_for("admin_dashboard"))
+            next_url = request.args.get("next", "")
+            # Only allow relative paths; never redirect an administrator to an external site.
+            if next_url.startswith("/") and not next_url.startswith("//"):
+                parsed = urlsplit(next_url)
+                if not parsed.scheme and not parsed.netloc:
+                    return redirect(next_url)
+            return redirect(url_for("admin_dashboard"))
         flash("पासवर्ड चुकीचा आहे.", "danger")
     return render_template("admin/login.html")
 
