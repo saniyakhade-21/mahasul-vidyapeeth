@@ -39,7 +39,7 @@ def init_firebase():
         return
     try:
         import firebase_admin
-        from firebase_admin import credentials, firestore, storage
+        from firebase_admin import credentials, firestore
         if not firebase_admin._apps:
             cred = credentials.Certificate(json.loads(raw))
             firebase_admin.initialize_app(cred)
