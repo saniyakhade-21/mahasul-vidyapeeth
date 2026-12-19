@@ -419,7 +419,7 @@ def robots():
         "Allow: /\n"
         "Disallow: /admin/\n"
         "Disallow: /question-status\n"
-        "Sitemap: " + url_for("sitemap", _external=True) + "\\n"
+        "Sitemap: " + url_for("sitemap", _external=True) + "\n"
     )
     return Response(body, mimetype="text/plain")
 
