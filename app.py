@@ -1,5 +1,5 @@
-import os, json, uuid, re
-from urllib.parse import urlsplit
+import os, json, uuid, re, urllib.request, urllib.error
+from urllib.parse import urlsplit, quote
 from datetime import datetime, timezone
 from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, flash, session, abort
@@ -30,13 +30,11 @@ CATEGORIES = {
     "establishment": {"title": "आस्थापनाविषयक बाबी", "subtitle": "आस्थापना व सेवाविषयक माहिती", "icon": "bi-people"},
 }
 STORE = None
-BUCKET = None
 FIREBASE_READY = False
 
 def init_firebase():
     global STORE, BUCKET, FIREBASE_READY
     raw = os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON")
-    bucket_name = os.getenv("FIREBASE_STORAGE_BUCKET")
     if not raw:
         return
     try:
@@ -44,11 +42,8 @@ def init_firebase():
         from firebase_admin import credentials, firestore, storage
         if not firebase_admin._apps:
             cred = credentials.Certificate(json.loads(raw))
-            opts = {"storageBucket": bucket_name} if bucket_name else None
-            firebase_admin.initialize_app(cred, opts)
+            firebase_admin.initialize_app(cred)
         STORE = firestore.client()
-        if bucket_name:
-            BUCKET = storage.bucket()
         FIREBASE_READY = True
     except Exception as exc:
         app.logger.exception("Firebase initialization failed: %s", exc)
@@ -114,15 +109,52 @@ def upload_file(file):
         return ""
     name = secure_filename(file.filename)
     ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
-    if ext not in {"pdf", "jpg", "jpeg", "png"}:
+    mime_types = {
+        "pdf": "application/pdf",
+        "jpg": "image/jpeg",
+        "jpeg": "image/jpeg",
+        "png": "image/png",
+    }
+    if ext not in mime_types:
         raise ValueError("फक्त PDF, JPG, JPEG किंवा PNG फाइल अपलोड करा.")
-    if not BUCKET:
-        raise RuntimeError("Firebase Storage bucket configure केलेला नाही.")
-    path = f"public-documents/{uuid.uuid4().hex}-{name}"
-    blob = BUCKET.blob(path)
-    blob.upload_from_file(file, content_type=file.mimetype or "application/octet-stream")
-    blob.make_public()
-    return blob.public_url
+
+    supabase_url = os.getenv("SUPABASE_URL", "").rstrip("/")
+    supabase_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
+    bucket_name = os.getenv("SUPABASE_STORAGE_BUCKET", "public-documents").strip()
+    if not supabase_url or not supabase_key:
+        raise RuntimeError("Supabase Storage configure केलेले नाही. Render मधील SUPABASE_URL आणि SUPABASE_SERVICE_ROLE_KEY तपासा.")
+    if not bucket_name:
+        raise RuntimeError("SUPABASE_STORAGE_BUCKET मध्ये bucket चे नाव द्या.")
+
+    path = f"{uuid.uuid4().hex}-{name}"
+    endpoint = (
+        f"{supabase_url}/storage/v1/object/"
+        f"{quote(bucket_name, safe='')}/{quote(path, safe='/')}"
+    )
+    payload = file.read()
+    req = urllib.request.Request(
+        endpoint,
+        data=payload,
+        headers={
+            "apikey": supabase_key,
+            "Authorization": f"Bearer {supabase_key}",
+            "Content-Type": mime_types[ext],
+            "Cache-Control": "max-age=3600",
+            "x-upsert": "false",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=45) as response:
+            if response.status not in (200, 201):
+                raise RuntimeError(f"Supabase upload failed (HTTP {response.status}).")
+    except urllib.error.HTTPError as exc:
+        app.logger.error("Supabase upload failed with HTTP status %s", exc.code)
+        raise RuntimeError(f"Supabase upload अयशस्वी झाले (HTTP {exc.code}). Bucket आणि Render environment तपासा.") from None
+    except urllib.error.URLError:
+        raise RuntimeError("Supabase शी संपर्क होऊ शकला नाही. पुन्हा प्रयत्न करा.") from None
+
+    return f"{supabase_url}/storage/v1/object/public/{quote(bucket_name, safe='')}/{quote(path, safe='/')}"
 
 @app.context_processor
 def inject_globals():
