@@ -2,7 +2,7 @@ import os, json, uuid, re, secrets, hashlib, hmac, urllib.request, urllib.error
 from urllib.parse import urlsplit, quote
 from datetime import datetime, timezone
 from functools import wraps
-from flask import Flask, render_template, request, redirect, url_for, flash, session, abort
+from flask import Flask, Response, render_template, request, redirect, url_for, flash, session, abort
 from werkzeug.utils import secure_filename
 from werkzeug.security import check_password_hash
 from dotenv import load_dotenv
@@ -391,6 +391,38 @@ def too_large(_):
 @app.errorhandler(404)
 def not_found(_):
     return render_template("404.html"), 404
+
+
+@app.route("/sitemap.xml")
+def sitemap():
+    """List public pages and published content only; never expose admin/private URLs."""
+    urls = [url_for("home", _external=True)]
+    for endpoint in ("questions", "contact"):
+        urls.append(url_for(endpoint, _external=True))
+    for category in CATEGORIES:
+        urls.append(url_for("section", category=category, _external=True))
+        for item in collection_docs(category):
+            doc_id = item.get("id")
+            if doc_id:
+                urls.append(url_for("item_detail", category=category, doc_id=doc_id, _external=True))
+    xml_urls = "".join(
+        "<url><loc>" + url.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;") + "</loc></url>"
+        for url in urls
+    )
+    xml = '<?xml version="1.0" encoding="UTF-8"?>' + '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + xml_urls + "</urlset>"
+    return Response(xml, mimetype="application/xml")
+
+@app.route("/robots.txt")
+def robots():
+    body = (
+        "User-agent: *\\n"
+        "Allow: /\\n"
+        "Disallow: /admin/\\n"
+        "Disallow: /question-status\\n"
+        "Sitemap: " + url_for("sitemap", _external=True) + "\\n"
+    )
+    return Response(body, mimetype="text/plain")
+
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.getenv("PORT", 5000)), debug=False)
