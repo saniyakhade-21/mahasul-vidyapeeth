@@ -1,4 +1,4 @@
-import os, json, uuid, re, secrets, hashlib, urllib.request, urllib.error
+import os, json, uuid, re, secrets, hashlib, hmac, urllib.request, urllib.error
 from urllib.parse import urlsplit, quote
 from datetime import datetime, timezone
 from functools import wraps
@@ -223,14 +223,34 @@ def question_status():
     reference_code = request.args.get("ref", "").strip()
     if not reference_code or len(reference_code) > 100 or not STORE:
         return render_template("question_status.html", item=None, invalid=True)
+
     reference_hash = hashlib.sha256(reference_code.encode("utf-8")).hexdigest()
+    item = None
+    questions_ref = STORE.collection("questions")
+
+    # Try Firestore's indexed equality lookup first.
     try:
-        matches = STORE.collection("questions").where("reference_hash", "==", reference_hash).limit(1).stream()
+        matches = questions_ref.where("reference_hash", "==", reference_hash).limit(1).stream()
         doc = next(matches, None)
-        item = doc.to_dict() if doc else None
+        if doc:
+            item = doc.to_dict() or {}
     except Exception:
-        app.logger.exception("Could not look up question status")
-        item = None
+        # Keep the exception in Render logs, then try the compatibility lookup below.
+        app.logger.exception("Indexed question status lookup failed")
+
+    # Compatibility fallback: older Firestore documents or query/index issues can
+    # make the indexed lookup return no match even though the question is saved.
+    if item is None:
+        try:
+            for doc in questions_ref.stream():
+                candidate = doc.to_dict() or {}
+                stored_hash = candidate.get("reference_hash", "")
+                if isinstance(stored_hash, str) and stored_hash and hmac.compare_digest(stored_hash, reference_hash):
+                    item = candidate
+                    break
+        except Exception:
+            app.logger.exception("Fallback question status lookup failed")
+
     return render_template("question_status.html", item=item, invalid=item is None)
 
 
