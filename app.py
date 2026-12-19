@@ -137,7 +137,6 @@ def upload_file(file):
         data=payload,
         headers={
             "apikey": supabase_key,
-            "Authorization": f"Bearer {supabase_key}",
             "Content-Type": mime_types[ext],
             "Cache-Control": "max-age=3600",
             "x-upsert": "false",
