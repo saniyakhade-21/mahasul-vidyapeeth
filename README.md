@@ -45,3 +45,8 @@ Set a long unique password. Only share admin credentials with authorized adminis
 - Configure Firestore rules and IAM carefully. The Admin SDK bypasses Firestore client security rules; protect service-account credentials and Render environment variables.
 - The app is a starter portal. Before official public launch, verify all government documents, add the correct official branding/contact details, privacy notice, accessibility review and backups.
 - Admin login is a single shared password for this initial version. For multiple administrators, use Firebase Authentication with individual accounts and role-based access.
+
+
+### Firebase Storage billing note
+- As of February 3, 2026, Cloud Storage for Firebase requires the Blaze pay-as-you-go plan to create or access Firebase Storage buckets. Some Google Cloud Storage locations have an Always Free usage tier, but usage beyond free allowances can incur charges. Set budget alerts and get the account owner's approval before enabling billing.
+- Firestore and Storage are separate Firebase services. This app needs Firestore for records and Storage for uploaded files.
