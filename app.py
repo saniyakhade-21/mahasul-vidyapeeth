@@ -415,10 +415,10 @@ def sitemap():
 @app.route("/robots.txt")
 def robots():
     body = (
-        "User-agent: *\\n"
-        "Allow: /\\n"
-        "Disallow: /admin/\\n"
-        "Disallow: /question-status\\n"
+        "User-agent: *\n"
+        "Allow: /\n"
+        "Disallow: /admin/\n"
+        "Disallow: /question-status\n"
         "Sitemap: " + url_for("sitemap", _external=True) + "\\n"
     )
     return Response(body, mimetype="text/plain")
